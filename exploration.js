@@ -8,6 +8,7 @@
   }
 
   const canvas = root.querySelector("[data-explorer-canvas]");
+  const tourPointer = root.querySelector("[data-explorer-pointer]");
   const viewport = root.querySelector("[data-explorer-viewport]");
   const interfaceLayer = root.querySelector("[data-explorer-ui]");
   const entry = root.querySelector("[data-world-enter]");
@@ -454,6 +455,7 @@
     composeCamera(inServer);
     if (opened) roomInteractions?.setView(viewCamera, routeStatus.hasAttribute("data-travelling"));
     surfacePointer?.update(viewCamera, now, cameraMoving);
+    tourPointer.toggleAttribute("data-equipment-hover", Boolean(surfacePointer?.hoveringFibre || roomInteractions?.hoveringEquipment));
     const fibreMoving = fibreSignals?.update(now);
     const roomMoving = roomInteractions?.update(now);
     renderer.render(scene, viewCamera);
@@ -499,7 +501,7 @@
     entry.tabIndex = 0;
     movement.setEnabled(false);
     stopTrace();
-    surfacePointer?.clear();
+    leaveEquipment();
     fibreSignals?.clear();
     roomInteractions?.clear();
     if (restoreFocus) {
@@ -576,23 +578,35 @@
   }).observe(root);
   document.addEventListener("visibilitychange", () => {
     previousTime = 0;
-    if (document.hidden) surfacePointer?.clear();
+    if (document.hidden) leaveEquipment();
     else requestRender();
   });
   function hoverEquipment(event) {
     if (!opened || !equipmentHover.matches || event.pointerType !== "mouse" || event.buttons) return;
+    tourPointer.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0)`;
+    viewport.toggleAttribute("data-pointer-visible", true);
     surfacePointer?.receive(event.clientX, event.clientY);
   }
+
+  function leaveEquipment() {
+    viewport.removeAttribute("data-pointer-visible");
+    tourPointer.removeAttribute("data-equipment-hover");
+    surfacePointer?.clear();
+  }
+
   canvas.addEventListener("pointerenter", hoverEquipment, { passive: true });
   canvas.addEventListener("pointermove", hoverEquipment, { passive: true });
-  for (const type of ["pointerdown", "pointerleave", "pointercancel", "lostpointercapture"]) {
-    canvas.addEventListener(type, () => surfacePointer?.clear(), { passive: true });
+  canvas.addEventListener("pointerup", (event) => {
+    if (document.elementFromPoint(event.clientX, event.clientY) === canvas) hoverEquipment(event);
+  }, { passive: true });
+  for (const type of ["pointerdown", "pointerleave", "pointercancel"]) {
+    canvas.addEventListener(type, leaveEquipment, { passive: true });
   }
-  window.addEventListener("blur", () => surfacePointer?.clear());
-  equipmentHover.addEventListener("change", () => surfacePointer?.clear());
+  window.addEventListener("blur", leaveEquipment);
+  equipmentHover.addEventListener("change", leaveEquipment);
   motion.addEventListener("change", () => {
     if (!motion.matches) return;
-    surfacePointer?.clear();
+    leaveEquipment();
     fibreSignals?.clear();
     roomInteractions?.clear();
     requestRender();

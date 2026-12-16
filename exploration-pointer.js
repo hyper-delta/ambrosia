@@ -226,6 +226,7 @@ window.createAmbrosiaSurfacePointer = function createAmbrosiaSurfacePointer({
 
   return {
     receive, update, clear,
+    get hoveringFibre() { return hoveringFibre; },
     resize() {
       bounds = undefined;
       if (sample) sample.dirty = true;

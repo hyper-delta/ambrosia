@@ -47,6 +47,7 @@ window.createAmbrosiaRoomInteractions = function createAmbrosiaRoomInteractions(
   function leaveHover() {
     if (!hovered) return;
     hovered.marker.toggleAttribute("data-point-active", document.activeElement === hovered.button);
+    hovered.marker.removeAttribute("data-point-hovered");
     hovered.button.removeAttribute("data-room-hover");
     hovered = undefined;
   }
@@ -114,6 +115,7 @@ window.createAmbrosiaRoomInteractions = function createAmbrosiaRoomInteractions(
     if (!nearest) return;
     hovered = nearest;
     hovered.marker.setAttribute("data-point-active", "");
+    hovered.marker.setAttribute("data-point-hovered", "");
     hovered.button.setAttribute("data-room-hover", "");
     hovered.activate(now, false);
   }
@@ -134,5 +136,5 @@ window.createAmbrosiaRoomInteractions = function createAmbrosiaRoomInteractions(
     announcement.textContent = "";
   }
 
-  return { setView, hover, update, clear };
+  return { setView, hover, update, clear, get hoveringEquipment() { return Boolean(hovered); } };
 };

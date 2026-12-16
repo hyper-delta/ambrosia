@@ -39,6 +39,47 @@
 .exploration[data-exploring] canvas:active { cursor: grabbing; }
 .exploration[data-exploring] canvas:focus:not(:focus-visible) { outline: none; }
 
+.explorer-pointer { display: none; }
+@media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) and (not (forced-colors: active)) {
+  .exploration[data-exploring] .explorer-viewport[data-pointer-visible] > canvas:hover:not(:active) { cursor: none; }
+  .exploration[data-exploring] .explorer-viewport[data-pointer-visible] > canvas:hover:not(:active) + .explorer-pointer { display: block; }
+
+  .explorer-pointer {
+    position: fixed;
+    z-index: 1;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+  }
+
+  .explorer-pointer::before, .explorer-pointer::after {
+    position: absolute;
+    inset: 0 auto auto 0;
+    transform: translate(-50%, -50%);
+    box-sizing: border-box;
+    border-radius: 50%;
+    content: "";
+  }
+
+  .explorer-pointer::before {
+    width: 5px;
+    height: 5px;
+    background: #f6f7ee;
+    box-shadow: 0 0 0 1px #0a100cc2;
+  }
+
+  .explorer-pointer::after {
+    width: 16px;
+    height: 16px;
+    border: 1px solid #f6f7ee9c;
+    box-shadow: 0 0 0 1px #0a100c45;
+    opacity: 0;
+    transition: opacity 100ms ease-out;
+  }
+
+  .explorer-pointer[data-equipment-hover]::after { opacity: 1; }
+}
+
 html:has(body[data-world-open]),
 body[data-world-open] { overflow: hidden; overscroll-behavior: none; }
 body[data-world-open] .journey-tools,
@@ -145,6 +186,7 @@ body[data-world-open] .finale-footer { visibility: hidden; }
   box-shadow: 0 0 1rem color-mix(in srgb, var(--tour-accent) 65%, transparent);
   opacity: 1;
 }
+.explorer-equipment-point[data-point-hovered] { opacity: 0; }
 
 .explorer-interactions { margin: .18rem 0 .15rem; }
 .explorer-action-row { display: flex; flex-wrap: wrap; gap: .32rem; }
