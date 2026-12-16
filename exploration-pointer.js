@@ -1,12 +1,7 @@
 window.createAmbrosiaSurfacePointer = function createAmbrosiaSurfacePointer({
   THREE, canvas, architecture, equipment, requestRender, softwareRendering, onFibreHover, onSurfaceHover
 }) {
-  const highlight = { value: new THREE.Vector4() };
-  const highlightRadius = { value: 1 };
-  const scan = { value: new THREE.Vector4() };
-  const scanRadius = { value: 1 };
   const groups = [architecture, ...equipment.map(({ group }) => group)];
-  const materials = new Set();
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   const instanceMatrix = new THREE.Matrix4();
@@ -14,15 +9,10 @@ window.createAmbrosiaSurfacePointer = function createAmbrosiaSurfacePointer({
   const instanceMesh = new THREE.Mesh();
   const intersections = [];
   const pickInterval = softwareRendering ? 65 : 28;
-  const scanDuration = 720;
   const maxDistance = 58;
   let bounds;
   let sample;
-  let press;
   let lastPick = -Infinity;
-  let scanStarted = -Infinity;
-  let boost = 0;
-  let boostStarted = -Infinity;
   let timer = 0;
   let hoveringFibre = false;
 
@@ -31,7 +21,6 @@ window.createAmbrosiaSurfacePointer = function createAmbrosiaSurfacePointer({
     group.updateWorldMatrix(true, true);
     group.traverse((mesh) => {
       if (!mesh.isMesh || mesh.userData.tourDecoration) return;
-      if (mesh.material?.isMeshStandardMaterial) materials.add(mesh.material);
       const geometry = mesh.geometry;
       if (!geometry.boundingBox) geometry.computeBoundingBox();
       if (!mesh.isInstancedMesh) {
@@ -66,70 +55,6 @@ window.createAmbrosiaSurfacePointer = function createAmbrosiaSurfacePointer({
   const localEye = new THREE.Vector3();
   const start = new THREE.Vector3();
   const end = new THREE.Vector3();
-  for (const material of materials) {
-    const original = material.onBeforeCompile;
-    const cacheKey = material.customProgramCacheKey();
-    material.customProgramCacheKey = () => cacheKey + "/ambrosia-surface-pointer";
-    material.onBeforeCompile = function (shader, renderer) {
-      original.call(this, shader, renderer);
-      shader.uniforms.ambrosiaHighlight = highlight;
-      shader.uniforms.ambrosiaHighlightRadius = highlightRadius;
-      shader.uniforms.ambrosiaScan = scan;
-      shader.uniforms.ambrosiaScanRadius = scanRadius;
-      shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>
-        varying vec3 vAmbrosiaSurface;
-      `).replace("#include <worldpos_vertex>", `#include <worldpos_vertex>
-        vec4 signalPosition = vec4(transformed, 1.0);
-        #ifdef USE_INSTANCING
-          signalPosition = instanceMatrix * signalPosition;
-        #endif
-        vAmbrosiaSurface = (modelMatrix * signalPosition).xyz;
-      `);
-      shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>
-        uniform vec4 ambrosiaHighlight;
-        uniform float ambrosiaHighlightRadius;
-        uniform vec4 ambrosiaScan;
-        uniform float ambrosiaScanRadius;
-        varying vec3 vAmbrosiaSurface;
-      `).replace("#include <opaque_fragment>", `
-        // Apply the signal on the original surface so it follows the joints and
-        // normals of the room and appears in its existing floor reflection.
-        if (ambrosiaHighlight.w > 0.0) {
-          vec3 delta = (vAmbrosiaSurface - ambrosiaHighlight.xyz) / ambrosiaHighlightRadius;
-          float distanceSquared = dot(delta, delta);
-          if (distanceSquared < 1.0) {
-            float halo = 1.0 - smoothstep(0.01, 1.0, distanceSquared);
-            float center = 1.0 - smoothstep(0.0, 0.055, distanceSquared);
-            float surfaceTone = 0.52 + 0.48 * clamp(dot(diffuseColor.rgb, vec3(0.21, 0.72, 0.07)) * 6.0, 0.0, 1.0);
-            outgoingLight += ambrosiaHighlight.w * surfaceTone * (
-              vec3(0.21, 0.32, 0.09) * halo * halo + vec3(0.30, 0.30, 0.11) * center
-            );
-          }
-        }
-        if (ambrosiaScan.w > 0.0) {
-          vec3 delta = (vAmbrosiaSurface - ambrosiaScan.xyz) / ambrosiaScanRadius;
-          float distanceSquared = dot(delta, delta);
-          if (distanceSquared < 1.25) {
-            float distanceToSource = sqrt(distanceSquared);
-            float time = ambrosiaScan.w;
-            float front = 0.045 + 1.04 * (1.0 - pow(1.0 - time, 1.55));
-            float lead = 1.0 - smoothstep(0.007, 0.024, abs(distanceToSource - front));
-            float second = 1.0 - smoothstep(0.006, 0.026, abs(distanceToSource - max(0.004, front - 0.073)));
-            float third = 1.0 - smoothstep(0.004, 0.022, abs(distanceToSource - max(0.002, front - 0.139)));
-            float sheen = 1.0 - smoothstep(0.02, 0.18, abs(distanceToSource - front + 0.034));
-            float fade = (1.0 - smoothstep(0.27, 1.0, time));
-            outgoingLight += fade * (
-              vec3(0.58, 0.74, 0.25) * (lead * 0.55 + second * 0.30 + third * 0.19)
-              + vec3(0.16, 0.30, 0.08) * sheen * 0.36
-            );
-          }
-        }
-        #include <opaque_fragment>
-      `);
-    };
-    material.needsUpdate = true;
-  }
-
   function intersectsBounds(box) {
     const { ray, far } = raycaster;
     const point = ray.intersectBox(box, intersectionPoint);
@@ -257,87 +182,46 @@ window.createAmbrosiaSurfacePointer = function createAmbrosiaSurfacePointer({
   }
 
   function clear() {
-    const changed = Boolean(highlight.value.w || scan.value.w || hoveringFibre);
+    if (!sample) return;
+    const wasHoveringFibre = hoveringFibre;
     reportFibre(null, performance.now());
     onSurfaceHover?.(null);
     sample = undefined;
-    press = undefined;
-    highlight.value.w = 0;
-    scan.value.w = 0;
+    bounds = undefined;
     lastPick = -Infinity;
-    scanStarted = -Infinity;
-    boost = 0;
     clearTimeout(timer);
     timer = 0;
-    bounds = undefined;
-    return changed;
+    if (wasHoveringFibre) requestRender();
   }
 
-  function receive({ x, y, mode, speed, pulse }) {
-    if ((mode !== "view" && mode !== "drag") || !Number.isFinite(x) || !Number.isFinite(y)) {
-      if (clear()) requestRender();
-      return;
-    }
-    if (mode === "drag") {
-      reportFibre(null, performance.now());
-      onSurfaceHover?.(null);
-    }
-    if (pulse) press = { x, y };
-    const next = { x, y, mode, speed: Number.isFinite(speed) ? speed : 0 };
-    if (!pulse && sample?.x === x && sample.y === y && sample.mode === mode && Math.abs(sample.speed - next.speed) < .1) return;
-    sample = { ...next, dirty: true };
-    if (pulse) requestRender();
-    else schedulePick();
+  function receive(x, y) {
+    if (sample?.x === x && sample.y === y) return;
+    sample = { x, y, dirty: true };
+    schedulePick();
   }
 
   function update(camera, now, cameraMoving) {
-    if (sample && (sample.dirty || cameraMoving) && (press || now >= lastPick + pickInterval - 2)) {
-      clearTimeout(timer);
-      timer = 0;
-      const hasRay = setPointerRay(sample, camera);
-      const intersection = hasRay ? traceScene() : undefined;
-      if (sample.dirty || cameraMoving) {
-        const ray = hasRay && sample.dirty && sample.mode === "view" ? raycaster.ray : null;
-        onSurfaceHover?.(ray, intersection?.distance ?? Infinity, now);
-      }
-      const fibre = hasRay && sample.dirty && sample.mode === "view" && fibreNearPointer(intersection, camera);
-      reportFibre(fibre || null, now);
-      if (intersection) {
-        const { point, distance } = intersection;
-        if (sample.dirty && !softwareRendering) {
-          boost = Math.min(.50, Math.max(0, sample.speed - .50) * .34);
-          boostStarted = now;
-        }
-        highlight.value.set(point.x, point.y, point.z, .27);
-        highlightRadius.value = THREE.MathUtils.clamp(distance * .053, .21, .94);
-      } else highlight.value.w = 0;
-
-      if (press) {
-        let hit = intersection;
-        if (press.x !== sample.x || press.y !== sample.y) {
-          hit = setPointerRay(press, camera) ? traceScene() : undefined;
-        }
-        if (hit) {
-          scan.value.set(hit.point.x, hit.point.y, hit.point.z, .001);
-          scanRadius.value = THREE.MathUtils.clamp(hit.distance * .105, .62, 2.55);
-          scanStarted = now;
-        }
-        press = undefined;
-      }
-      sample.dirty = false;
-      lastPick = now;
-    } else if (sample?.dirty) schedulePick();
-    let focusMoving = false;
-    if (highlight.value.w && sample) {
-      const falloff = Math.max(0, 1 - (now - boostStarted) / 165);
-      const energy = boost * falloff * falloff;
-      highlight.value.w = .27 + energy + (sample.mode === "drag" ? .15 : 0);
-      focusMoving = energy > .002;
+    if (!sample) return;
+    if (!sample.dirty) {
+      if (cameraMoving) clear();
+      return;
     }
-    if (scan.value.w === 0) return focusMoving;
-    const progress = (now - scanStarted) / scanDuration;
-    scan.value.w = progress < 1 ? Math.max(.001, progress) : 0;
-    return scan.value.w > 0 || focusMoving;
+    if (now < lastPick + pickInterval - 2) {
+      schedulePick();
+      return;
+    }
+    clearTimeout(timer);
+    timer = 0;
+    if (!setPointerRay(sample, camera)) {
+      clear();
+      return;
+    }
+
+    const hit = traceScene();
+    onSurfaceHover?.(raycaster.ray, hit?.distance ?? Infinity, now);
+    reportFibre(fibreNearPointer(hit, camera), now);
+    sample.dirty = false;
+    lastPick = now;
   }
 
   return {

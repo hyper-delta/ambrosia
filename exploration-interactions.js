@@ -134,5 +134,5 @@ window.createAmbrosiaRoomInteractions = function createAmbrosiaRoomInteractions(
     announcement.textContent = "";
   }
 
-  return { setView, hover, update, clear, get hoveredId() { return hovered?.id; } };
+  return { setView, hover, update, clear };
 };

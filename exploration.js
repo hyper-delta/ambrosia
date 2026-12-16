@@ -21,12 +21,13 @@
   const markers = root.querySelector("[data-world-markers]");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const coarsePointer = matchMedia("(pointer: coarse)");
+  const equipmentHover = matchMedia("(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) and (not (forced-colors: active))");
 
   const rooms = [
-    { id: "av", label: "Audio-visual", side: -1, z: -3.8, color: 0xe8c093, description: "Curved projection and room acoustics." },
-    { id: "it", label: "IT infrastructure", side: 1, z: -13, openingRear: 1.5, rearExtent: 7.1, extensionX: 4.38, color: 0xc8ef95, description: "Follow the fibre into the network aisle." },
-    { id: "broadcast", label: "Broadcast", side: -1, z: -22.2, color: 0xb0cbe8, description: "Multiview gallery with preview and programme outputs." },
-    { id: "telecom", label: "Telecom", side: 1, z: -31.4, color: 0x9ddad0, description: "Rooftop transmit and receive equipment." },
+    { id: "av", label: "Audio-visual", side: -1, z: -3.8, description: "Curved projection and room acoustics." },
+    { id: "it", label: "IT infrastructure", side: 1, z: -13, openingRear: 1.5, rearExtent: 7.1, extensionX: 4.38, description: "Follow the fibre into the network aisle." },
+    { id: "broadcast", label: "Broadcast", side: -1, z: -22.2, description: "Multiview gallery with preview and programme outputs." },
+    { id: "telecom", label: "Telecom", side: 1, z: -31.4, description: "Rooftop transmit and receive equipment." },
   ];
   const world = { rooms, front: 13, end: -39.7 };
   const serverRoom = rooms.find((room) => room.id === "it");
@@ -47,8 +48,6 @@
   let surfacePointer;
   let fibreSignals;
   let roomInteractions;
-  let fibreFocused = false;
-  let pointerFocusKey;
   let tourOrigin;
   let opened = false;
   let visible = true;
@@ -407,16 +406,6 @@
     if (!frame && !lost && (opened || visible) && !document.hidden) frame = requestAnimationFrame(render);
   }
 
-  function updatePointerFocus() {
-    const spot = roomInteractions?.hoveredId;
-    const key = opened ? spot || (fibreFocused ? "fibre" : undefined) : undefined;
-    if (key === pointerFocusKey) return;
-    pointerFocusKey = key;
-    const room = spot ? rooms.find(({ id }) => id === root.dataset.room) : serverRoom;
-    const detail = key ? { key, tone: "#" + room.color.toString(16).padStart(6, "0") } : null;
-    document.dispatchEvent(new CustomEvent("ambrosia:pointer-focus", { detail }));
-  }
-
   function composeCamera(inServer) {
     const lowEye = 1 - THREE.MathUtils.smoothstep(camera.position.y, .94, 1.55);
     const atEntrance = THREE.MathUtils.smoothstep(camera.position.z, 4.8, 9.4);
@@ -464,8 +453,7 @@
     aimRoomLights();
     composeCamera(inServer);
     if (opened) roomInteractions?.setView(viewCamera, routeStatus.hasAttribute("data-travelling"));
-    const surfaceMoving = surfacePointer?.update(viewCamera, now, cameraMoving);
-    updatePointerFocus();
+    surfacePointer?.update(viewCamera, now, cameraMoving);
     const fibreMoving = fibreSignals?.update(now);
     const roomMoving = roomInteractions?.update(now);
     renderer.render(scene, viewCamera);
@@ -474,7 +462,7 @@
       root.dataset.worldReady = "";
     }
     previousTime = moving ? now : 0;
-    if (moving || surfaceMoving || fibreMoving || roomMoving) requestRender();
+    if (moving || fibreMoving || roomMoving) requestRender();
   }
 
   function goToRoom(id) {
@@ -514,7 +502,6 @@
     surfacePointer?.clear();
     fibreSignals?.clear();
     roomInteractions?.clear();
-    updatePointerFocus();
     if (restoreFocus) {
       window.scrollTo({ left: tourOrigin.x, top: tourOrigin.y, behavior: "instant" });
       (tourOrigin.trigger?.isConnected ? tourOrigin.trigger : entry).focus({ preventScroll: true });
@@ -542,10 +529,7 @@
     if (matchMedia("(any-pointer: fine)").matches) {
       surfacePointer = window.createAmbrosiaSurfacePointer?.({
         THREE, canvas, architecture: world.architecture, equipment, requestRender, softwareRendering,
-        onFibreHover: (hit, now) => {
-          fibreFocused = Boolean(hit);
-          fibreSignals?.hover(hit, now);
-        },
+        onFibreHover: (hit, now) => fibreSignals?.hover(hit, now),
         onSurfaceHover: (ray, depth, now) => roomInteractions?.hover(ray, depth, now),
       });
       fibreSignals = window.createAmbrosiaFibreSignals?.(THREE, equipment.find((bay) => bay.id === "it"));
@@ -592,13 +576,20 @@
   }).observe(root);
   document.addEventListener("visibilitychange", () => {
     previousTime = 0;
-    if (!document.hidden) requestRender();
+    if (document.hidden) surfacePointer?.clear();
+    else requestRender();
   });
-  document.addEventListener("ambrosia:pointer", ({ detail }) => {
-    if (!opened || !detail || motion.matches) return;
-    surfacePointer?.receive(detail);
-    if (detail.mode !== "view") updatePointerFocus();
-  });
+  function hoverEquipment(event) {
+    if (!opened || !equipmentHover.matches || event.pointerType !== "mouse" || event.buttons) return;
+    surfacePointer?.receive(event.clientX, event.clientY);
+  }
+  canvas.addEventListener("pointerenter", hoverEquipment, { passive: true });
+  canvas.addEventListener("pointermove", hoverEquipment, { passive: true });
+  for (const type of ["pointerdown", "pointerleave", "pointercancel", "lostpointercapture"]) {
+    canvas.addEventListener(type, () => surfacePointer?.clear(), { passive: true });
+  }
+  window.addEventListener("blur", () => surfacePointer?.clear());
+  equipmentHover.addEventListener("change", () => surfacePointer?.clear());
   motion.addEventListener("change", () => {
     if (!motion.matches) return;
     surfacePointer?.clear();
