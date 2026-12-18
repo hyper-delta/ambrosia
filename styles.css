@@ -70,17 +70,6 @@ body[data-scrolled] .site-header { background: #0a130fef; backdrop-filter: blur(
 .eyebrow { color: var(--lime); font: 500 .72rem/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
 
 .intro-copy h1 { color: var(--text); font-family: var(--serif); font-weight: 400; }
-.journey-enter { position: relative; display: flex; align-items: center; justify-self: center; gap: .85rem; min-height: 3.15rem; padding-left: 1rem; border: 1px solid #ddebd276; border-radius: 3rem; background: #0a130dbb; color: var(--text); font-size: .87rem; text-decoration: none; transition: background .24s ease, border-color .24s ease; }
-.journey-enter:hover { border-color: var(--lime); background: #142416; }
-.enter-icon { display: grid; place-items: center; width: 2.72rem; height: 2.72rem; margin-right: .17rem; border-radius: 50%; color: var(--ink); background: var(--lime); font-size: 1.12rem; transition: transform .25s var(--ease); }
-.journey-enter:hover .enter-icon { transform: translateY(.07rem); }
-
-.journey-tools { position: absolute; z-index: 4; inset: auto 0 1.4rem; pointer-events: none; }
-.journey-tools-inner { display: flex; justify-content: space-between; align-items: end; gap: .3rem; }
-.scene-index-trigger { display: inline-flex; align-items: center; min-height: 2.75rem; gap: .75rem; padding: .4rem .78rem; border: 1px solid #d8e6d178; border-radius: 3rem; background: #0a130dd6; color: var(--text); font-size: .82rem; text-decoration: none; pointer-events: auto; white-space: nowrap; transition: color .2s ease, border-color .2s ease; }
-.scene-index-trigger:hover { color: var(--lime); border-color: var(--lime); }
-.scene-index-icon { width: .91rem; height: .91rem; color: var(--lime); background: radial-gradient(circle, currentColor 1.35px, transparent 1.7px) 0 0 / 50% 50%; }
-
 .button { display: inline-flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.85rem; padding: .65rem .95rem; border: 1px solid transparent; border-radius: 3rem; font-size: .88rem; font-weight: 640; text-align: left; text-decoration: none; transition: background .22s ease, color .22s ease, border-color .22s ease; }
 .button-lime { background: var(--lime); color: var(--ink); }
 .button-lime:hover { background: #eef8d5; }
@@ -104,9 +93,6 @@ body[data-scrolled] .site-header { background: #0a130fef; backdrop-filter: blur(
   .main-nav a::after { inset: auto auto .35rem 0; width: 2rem; }
   .ambience-toggle { min-width: 2.65rem; }
   .ambience-toggle [data-ambience-label] { display: none; }
-
-  .journey-tools { bottom: max(.8rem, env(safe-area-inset-bottom)); }
-
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0s !important; animation-duration: 0s !important; }
