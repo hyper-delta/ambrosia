@@ -41,8 +41,8 @@
 
 .explorer-pointer { display: none; }
 @media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) and (not (forced-colors: active)) {
-  .exploration[data-exploring] .explorer-viewport[data-pointer-visible] > canvas:hover:not(:active) { cursor: none; }
-  .exploration[data-exploring] .explorer-viewport[data-pointer-visible] > canvas:hover:not(:active) + .explorer-pointer { display: block; }
+  .exploration[data-exploring] .explorer-viewport[data-pointer-visible] > canvas { cursor: none; }
+  .exploration[data-exploring] .explorer-viewport[data-pointer-visible] > .explorer-pointer { display: block; }
 
   .explorer-pointer {
     position: fixed;
@@ -78,6 +78,7 @@
   }
 
   .explorer-pointer[data-equipment-hover]::after { opacity: 1; }
+  .explorer-viewport > canvas:active + .explorer-pointer::after { opacity: 0; transition: none; }
 }
 
 html:has(body[data-world-open]),
