@@ -3,7 +3,6 @@
   const entry = tour.querySelector("[data-world-enter]");
   const status = tour.querySelector("[data-tour-status]");
   const dependencies = [
-    "vendor/three.bundle.js",
     "assets/pbr-textures.js",
     "exploration-materials.js",
     "exploration-architecture.js",
@@ -23,6 +22,7 @@
   let unavailable = false;
   let pending;
   let hoverTimer;
+  let threeScript;
 
   function loadScript(path) {
     return new Promise((resolve, reject) => {
@@ -33,6 +33,15 @@
       document.head.append(script);
     });
   }
+
+  window.loadAmbrosiaThree = function loadAmbrosiaThree() {
+    if (window.THREE) return Promise.resolve(window.THREE);
+    threeScript ??= loadScript("vendor/three.bundle.js").then(() => window.THREE).catch(error => {
+      threeScript = undefined;
+      throw error;
+    });
+    return threeScript;
+  };
 
   function startRuntime() {
     return new Promise((resolve, reject) => {
@@ -55,7 +64,7 @@
 
   function loadTour() {
     if (!preparation) {
-      preparation = Promise.all(dependencies.map(loadScript)).then(startRuntime).then(() => {
+      preparation = Promise.all([window.loadAmbrosiaThree(), ...dependencies.map(loadScript)]).then(startRuntime).then(() => {
         ready = true;
         return true;
       }).catch(() => {

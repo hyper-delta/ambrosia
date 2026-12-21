@@ -49,18 +49,19 @@
 
   .service-sequence__object {
     position: absolute;
-    inset: 3.5% 0 4.5% 47%;
+    inset: 2% 0 3% 46%;
     background:
-      radial-gradient(ellipse at 53% 46%, #46654a2b, transparent 69%),
-      linear-gradient(90deg, transparent, #364b3891, transparent) 50% 83% / 82% 1px no-repeat;
+      radial-gradient(ellipse at 49% 83%, #0207059c, transparent 62%) 50% 82% / 78% 25% no-repeat,
+      radial-gradient(ellipse at 67% 49%, #51726426, transparent 67%),
+      radial-gradient(ellipse at 35% 34%, #6964491d, transparent 65%);
   }
 
   .service-sequence__object::before {
     position: absolute;
     inset: 0;
     background:
-      linear-gradient(90deg, #99b39719 1px, transparent 1px) 50% 50% / 33px 33px,
-      linear-gradient(0deg, #99b39719 1px, transparent 1px) 50% 50% / 33px 33px;
+      linear-gradient(90deg, #99b3970d 1px, transparent 1px) 50% 50% / 36px 36px,
+      linear-gradient(0deg, #99b3970d 1px, transparent 1px) 50% 50% / 36px 36px;
     -webkit-mask-image: radial-gradient(ellipse, #000 4%, transparent 73%);
     mask-image: radial-gradient(ellipse, #000 4%, transparent 73%);
     content: "";

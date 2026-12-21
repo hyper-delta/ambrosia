@@ -33,7 +33,7 @@
   }
 
   const sequence = document.querySelector("[data-service-sequence]");
-  if (!sequence || !window.createAmbrosiaScrollSculpture) return;
+  if (!sequence || !window.loadAmbrosiaThree || !window.createAmbrosiaScrollSculpture) return;
   const canvas = sequence.querySelector("[data-scroll-sculpture]");
   const stage = sequence.querySelector(".service-sequence__sticky");
   const chapters = [...sequence.querySelectorAll(".service-study")];
@@ -41,15 +41,51 @@
   const clamp = (value) => Math.min(1, Math.max(0, value));
   let sculpture;
   let enabled = false;
+  let loading = false;
+  let unavailable = false;
+  let contextLost = false;
   let resize = true;
   let frame = 0;
-  let lastProgress = -1;
+  let displayedProgress = null;
+  let previousTime = 0;
 
-  function draw() {
+  function showStage() {
+    sequence.toggleAttribute("data-sculpture-ready", enabled && Boolean(sculpture) && !contextLost);
+    changeSize();
+  }
+
+  async function loadSculpture() {
+    if (loading || unavailable) return;
+    loading = true;
+    try {
+      const THREE = await window.loadAmbrosiaThree();
+      if (!enabled) return;
+      sculpture = window.createAmbrosiaScrollSculpture(canvas, THREE);
+      unavailable = !sculpture;
+      showStage();
+    } catch {
+      unavailable = true;
+    } finally {
+      loading = false;
+    }
+  }
+
+  function draw(time) {
     frame = 0;
-    if (!enabled || document.hidden || document.body.hasAttribute("data-world-open")) return;
+    if (!enabled || contextLost || document.hidden || document.body.hasAttribute("data-world-open")) {
+      previousTime = 0;
+      return;
+    }
     const rect = sequence.getBoundingClientRect();
-    if (rect.bottom <= 0 || rect.top >= innerHeight) return;
+    if (!sculpture) {
+      if (rect.bottom > 0 && rect.top < innerHeight + 480) loadSculpture();
+      return;
+    }
+    if (rect.bottom <= 0 || rect.top >= innerHeight) {
+      displayedProgress = null;
+      previousTime = 0;
+      return;
+    }
 
     if (resize) {
       const width = canvas.clientWidth;
@@ -57,21 +93,29 @@
       if (!width || !height) return;
       sculpture.resize(width, height, Math.min(devicePixelRatio || 1, 1.7));
       resize = false;
-      lastProgress = -1;
+      displayedProgress = null;
     }
 
-    const viewpoint = stage.getBoundingClientRect().top + stage.clientHeight * .5;
-    const centres = chapters.map((chapter) => {
-      const { top, height } = chapter.getBoundingClientRect();
-      return top + height / 2;
-    });
-    const span = Math.max(0, centres.findLastIndex((centre) => centre <= viewpoint));
-    const distance = centres[span + 1] - centres[span];
-    const progress = span + (distance > 0 ? clamp((viewpoint - centres[span]) / distance) : 0);
-    if (Math.abs(progress - lastProgress) < .001) return;
-    lastProgress = progress;
-    sculpture.render(progress);
-    sequence.style.setProperty("--sculpture-progress", (progress / (chapters.length - 1)).toFixed(4));
+    const viewpoint = stage.getBoundingClientRect().top + 1;
+    const chapterTops = chapters.map(chapter => chapter.getBoundingClientRect().top);
+    const span = Math.max(0, chapterTops.findLastIndex(top => top <= viewpoint));
+    const distance = chapterTops[span + 1] - chapterTops[span];
+    const progress = span + (distance > 0 ? clamp((viewpoint - chapterTops[span]) / distance) : 0);
+    if (progress === displayedProgress) {
+      previousTime = 0;
+      return;
+    }
+
+    const interval = previousTime ? Math.min(time - previousTime, 48) : 16.7;
+    const distanceToTarget = displayedProgress === null ? 0 : progress - displayedProgress;
+    displayedProgress = Math.abs(distanceToTarget) <= .002
+      ? progress
+      : displayedProgress + distanceToTarget * (1 - Math.exp(-interval / 57));
+
+    sculpture.render(displayedProgress);
+    sequence.style.setProperty("--sculpture-progress", (displayedProgress / (chapters.length - 1)).toFixed(4));
+    previousTime = displayedProgress === progress ? 0 : time;
+    if (previousTime) requestDraw();
   }
 
   function requestDraw() {
@@ -85,12 +129,18 @@
 
   function setStage() {
     enabled = moving.matches && desktopStage.matches;
-    if (enabled) sculpture ??= window.createAmbrosiaScrollSculpture(canvas);
-    enabled = enabled && Boolean(sculpture);
-    sequence.toggleAttribute("data-sculpture-ready", enabled);
-    changeSize();
+    showStage();
   }
 
+  canvas.addEventListener("webglcontextlost", (event) => {
+    event.preventDefault();
+    contextLost = true;
+    showStage();
+  });
+  canvas.addEventListener("webglcontextrestored", () => {
+    contextLost = false;
+    showStage();
+  });
   window.addEventListener("scroll", requestDraw, { passive: true });
   window.addEventListener("resize", changeSize, { passive: true });
   window.addEventListener("pageshow", changeSize);
