@@ -98,7 +98,7 @@
       const heightFraming = 3.97 / (.88 * vertical * 2);
       const widthFraming = 4.28 / (.86 * vertical * 2 * camera.aspect);
       const distance = Math.max(6.55, heightFraming, widthFraming)
-        * THREE.MathUtils.lerp(framing, 1.36, amount);
+        * THREE.MathUtils.lerp(framing, 1.28, amount);
       const elevation = Math.cos(pitch);
       camera.position.set(-Math.sin(yaw) * elevation, Math.sin(pitch), Math.cos(yaw) * elevation);
       camera.position.multiplyScalar(distance).add(focus);

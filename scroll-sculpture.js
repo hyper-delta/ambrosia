@@ -132,16 +132,16 @@
       const next = opening ? 0 : chapter + 1;
       const time = opening ? clamp(1 + progress) : current - chapter;
       const blend = opening ? 0 : ease(time, .06, .94);
-      const spread = 1 - ease(time, .70, .99);
-      const cameraSpread = opening ? spread : ease(time, .04, .39) * spread;
+      const spread = 1 - ease(time, .57, 1);
+      const cameraSpread = opening ? spread : ease(time, .03, .43) * spread;
       const direction = chapter === 1 ? -1 : 1;
       const from = shots[chapter];
       const to = shots[next];
       let seatedTotal = 0;
 
-      shot.yaw = mix(from.yaw, to.yaw, blend) + .26 * cameraSpread * direction - .13 * handoff;
-      shot.pitch = mix(from.pitch, to.pitch, blend) + .085 * cameraSpread;
-      shot.roll = mix(from.roll, to.roll, blend) - .085 * cameraSpread * direction;
+      shot.yaw = mix(from.yaw, to.yaw, blend) - .13 * handoff;
+      shot.pitch = mix(from.pitch, to.pitch, blend) + .04 * cameraSpread;
+      shot.roll = mix(from.roll, to.roll, blend) - .025 * cameraSpread * direction;
       shot.framing = mix(from.framing, to.framing, blend) + .20 * handoff;
       for (let channel = 0; channel < 3; channel++) {
         shot.tint[channel] = mix(from.tint[channel], to.tint[channel], blend);
@@ -156,19 +156,19 @@
         const pair = index % 2 === 0 ? 1 : -1;
         const offset = ((index * 7 + chapter * 3) % partCount) / (partCount - 1);
         const endOffset = ((index * 5 + 4 - chapter) % partCount) / (partCount - 1);
-        const release = opening ? 1 : ease(time, .035 + offset * .11, .36 + offset * .08);
-        const seatStart = opening ? .40 : .62;
-        const seat = ease(time, seatStart + endOffset * .105, .855 + endOffset * .14);
-        const transit = opening ? 0 : ease(time, .19 + offset * .09, .76 + endOffset * .10);
+        const release = opening ? 1 : ease(time, .03 + offset * .09, .33 + offset * .085);
+        const seatStart = opening ? .40 : .47;
+        const seat = ease(time, seatStart + endOffset * .15, .84 + endOffset * .15);
+        const transit = opening ? 0 : ease(time, .15 + offset * .095, .79 + endOffset * .10);
         seatedTotal += seat;
         const air = release * (1 - seat);
         const angle = index * partAngle + direction * mix(-.24, .29, transit);
         const radius = 2.12 + .14 * pair;
         drift.set(Math.cos(angle) * radius, Math.sin(angle) * radius * .89, pair * (1.05 + .18 * offset));
-        part.position.copy(origin.position).lerp(target.position, transit).lerp(drift, air * .91);
+        part.position.copy(origin.position).lerp(target.position, transit).lerp(drift, air * .79);
 
         part.quaternion.copy(origin.rotation).slerp(target.rotation, transit);
-        euler.set((.45 + offset * .68) * air * pair, .91 * air * direction, .47 * air * pair);
+        euler.set((.39 + offset * .56) * air * pair, .74 * air * direction, .39 * air * pair);
         part.quaternion.multiply(twist.setFromEuler(euler));
         if (handoff > 0) {
           const fold = ease(handoff, offset * .17, .82 + offset * .18);
