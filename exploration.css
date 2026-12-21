@@ -83,6 +83,7 @@
 
 html:has(body[data-world-open]),
 body[data-world-open] { overflow: hidden; overscroll-behavior: none; }
+body[data-world-open] .journey-tools,
 body[data-world-open] .world-sequence > :not(.exploration),
 body[data-world-open] main > :not(.journey),
 body[data-world-open] .finale-footer { visibility: hidden; }

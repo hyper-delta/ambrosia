@@ -17,12 +17,15 @@
   <link rel="stylesheet" href="capabilities.css">
   <link rel="stylesheet" href="finale.css">
   <link rel="stylesheet" href="entrance.css">
+  <link rel="stylesheet" href="scroll-scenes.css">
   <script src="site.js" defer></script>
   <script src="journey.js" defer></script>
   <script src="scene-index.js" defer></script>
   <script src="capabilities.js" defer></script>
   <script src="ambience.js" defer></script>
   <script src="tour-launch.js" defer></script>
+  <script src="scroll-sculpture.js" defer></script>
+  <script src="scroll-scenes.js" defer></script>
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -71,6 +74,10 @@
     <div class="journey">
       <div class="world-sequence">
         <section class="world-chapter world-intro exploration" id="arrival" data-world-chapter data-world-label="Introduction" aria-labelledby="hero-title">
+          <div class="arrival-art" aria-hidden="true">
+            <img src="assets/world-entrance.jpg" width="1672" height="941" fetchpriority="high" alt="">
+            <div class="arrival-light"></div>
+          </div>
           <div class="explorer-viewport" data-explorer-viewport hidden>
             <canvas data-explorer-canvas tabindex="-1" aria-label="Ambrosia’s 3D systems environment" aria-describedby="explorer-help"></canvas>
             <span class="explorer-pointer" data-explorer-pointer aria-hidden="true"></span>
@@ -78,20 +85,11 @@
           <div class="shell arrival-inner" data-tour-hide>
             <div class="intro-copy">
               <p class="eyebrow">Systems integration in New Delhi</p>
-              <h1 id="hero-title"><span>The systems</span> <span>behind <em>the space.</em></span></h1>
-              <p class="arrival-lead">Ambrosia Infotech integrates audio-visual, IT, broadcast and telecom systems for meeting rooms, production facilities and connected sites.</p>
+              <h1 id="hero-title">Where signals <em>meet.</em></h1>
+              <p>Ambrosia Infotech brings audio-visual, IT, broadcast and telecom systems together.</p>
               <div class="arrival-actions">
-                <a class="arrival-capabilities" href="#capabilities">Explore capabilities <span aria-hidden="true">↓</span></a>
-                <a class="arrival-brief" href="#contact" data-brief>Discuss a project <span aria-hidden="true">↗</span></a>
-              </div>
-            </div>
-            <div class="arrival-tour">
-              <div class="arrival-art" aria-hidden="true">
-                <img src="assets/world-entrance.jpg" width="1672" height="941" fetchpriority="high" alt="">
-              </div>
-              <div class="arrival-tour__controls">
                 <a class="journey-enter" href="#capabilities" data-world-enter hidden><span data-world-enter-label>Enter the 3D tour</span><span class="enter-icon" aria-hidden="true">↗</span></a>
-                <a class="scene-index-trigger" data-open-scenes href="#capabilities">Browse rooms <span class="scene-index-icon" aria-hidden="true"></span></a>
+                <a class="arrival-capabilities" href="#capabilities">Explore capabilities <span aria-hidden="true">↓</span></a>
               </div>
               <p class="launch-status" data-tour-status role="status"></p>
             </div>
@@ -135,12 +133,23 @@
               </div>
             </div>
           </div>
+          <div class="journey-tools" data-tour-hide>
+            <div class="shell journey-tools-inner">
+              <nav class="arrival-index" aria-label="Capability shortcuts">
+                <a href="#av">AV</a>
+                <a href="#it">IT</a>
+                <a href="#broadcast">Broadcast</a>
+                <a href="#telecom">Telecom</a>
+              </nav>
+              <a class="scene-index-trigger" data-open-scenes href="#capabilities">Scene index <span class="scene-index-icon" aria-hidden="true"></span></a>
+            </div>
+          </div>
         </section>
 
         <section class="service-journey" id="capabilities" aria-labelledby="capabilities-title">
           <div class="systems-overview">
             <div class="shell systems-overview__inner">
-              <div class="systems-overview__head">
+              <div class="systems-overview__head" data-scroll-reveal="copy">
                 <header>
                   <p class="eyebrow">Capabilities</p>
                   <h2 id="capabilities-title">What we <em>integrate.</em></h2>
@@ -148,7 +157,7 @@
                 <p>Explore what goes into each system, from the equipment in the room to the connections it needs across the site.</p>
               </div>
 
-              <div class="systems-directory" data-system-directory>
+              <div class="systems-directory" data-system-directory data-scroll-reveal="copy">
                 <nav class="systems-index" aria-label="Capabilities directory">
                   <a class="system-index-link" href="#av" data-system-preview="av" data-previewing>
                     <span><span class="system-index-name">Audio-visual</span><span class="system-index-scope">Rooms, displays and sound</span></span>
@@ -181,97 +190,107 @@
             </div>
           </div>
 
-          <article class="world-chapter service-chapter service-av service-study" id="av" data-world-chapter data-world-label="Audio-visual" data-scene-title="Audio-visual" aria-labelledby="av-title">
-            <div class="shell service-study__inner">
-              <div class="service-study__copy">
-                <p class="eyebrow">Audio-visual</p>
-                <h2 id="av-title">Picture, sound <em>and control.</em></h2>
-                <p class="service-study__lead">Build the system around what people do in the room, from joining a meeting to presenting to an audience.</p>
-                <dl class="service-study__scope">
-                  <div><dt>Picture</dt><dd>Displays and presentation sources</dd></div>
-                  <div><dt>Sound</dt><dd>Microphones, loudspeakers and room audio</dd></div>
-                  <div><dt>Control</dt><dd>Source selection and everyday room controls</dd></div>
-                </dl>
-                <div class="service-study__actions">
-                  <a class="service-brief" href="#contact" data-brief data-brief-service="Audio-visual">Discuss an AV project <span aria-hidden="true">↗</span></a>
-                  <a class="service-room" href="#arrival" data-tour-room="av">Explore the AV room in 3D <span aria-hidden="true">↗</span></a>
+          <div class="service-sequence" data-service-sequence>
+            <div class="service-sequence__background" aria-hidden="true">
+              <div class="service-sequence__sticky">
+                <div class="service-sequence__object">
+                  <canvas data-scroll-sculpture></canvas>
                 </div>
+                <div class="service-sequence__progress"></div>
               </div>
-              <figure class="service-study__figure">
-                <div class="service-study__image"><img src="assets/world-av.jpg" width="1672" height="941" loading="lazy" decoding="async" alt="Curved presentation screen and seating in a timber-lined auditorium"></div>
-                <figcaption>Illustrative scene · Presentation room</figcaption>
-              </figure>
             </div>
-          </article>
+            <article class="world-chapter service-chapter service-av service-study" id="av" data-world-chapter data-world-label="Audio-visual" data-scene-title="Audio-visual" aria-labelledby="av-title">
+              <div class="shell service-study__inner">
+                <div class="service-study__copy" data-scroll-reveal="copy">
+                  <p class="eyebrow">Audio-visual</p>
+                  <h2 id="av-title">Picture, sound <em>and control.</em></h2>
+                  <p class="service-study__lead">Build the system around what people do in the room, from joining a meeting to presenting to an audience.</p>
+                  <dl class="service-study__scope">
+                    <div><dt>Picture</dt><dd>Displays and presentation sources</dd></div>
+                    <div><dt>Sound</dt><dd>Microphones, loudspeakers and room audio</dd></div>
+                    <div><dt>Control</dt><dd>Source selection and everyday room controls</dd></div>
+                  </dl>
+                  <div class="service-study__actions">
+                    <a class="service-brief" href="#contact" data-brief data-brief-service="Audio-visual">Discuss an AV project <span aria-hidden="true">↗</span></a>
+                    <a class="service-room" href="#arrival" data-tour-room="av">Explore the AV room in 3D <span aria-hidden="true">↗</span></a>
+                  </div>
+                </div>
+                <figure class="service-study__figure">
+                  <div class="service-study__image" data-scroll-reveal="image"><img src="assets/world-av.jpg" width="1672" height="941" loading="lazy" decoding="async" alt="Curved presentation screen and seating in a timber-lined auditorium"></div>
+                  <figcaption>Illustrative scene · Presentation room</figcaption>
+                </figure>
+              </div>
+            </article>
 
-          <article class="world-chapter service-chapter service-it service-study" id="it" data-world-chapter data-world-label="IT infrastructure" data-scene-title="IT infrastructure" aria-labelledby="it-title">
-            <div class="shell service-study__inner">
-              <div class="service-study__copy">
-                <p class="eyebrow">IT infrastructure</p>
-                <h2 id="it-title">From rack <em>to endpoint.</em></h2>
-                <p class="service-study__lead">Plan how each connection gets from the equipment rack to the people and devices that rely on it.</p>
-                <dl class="service-study__scope">
-                  <div><dt>Network</dt><dd>Switches and endpoint connections</dd></div>
-                  <div><dt>Cabling</dt><dd>Structured copper and fibre runs</dd></div>
-                  <div><dt>Rack</dt><dd>Patch panels and equipment placement</dd></div>
-                </dl>
-                <div class="service-study__actions">
-                  <a class="service-brief" href="#contact" data-brief data-brief-service="IT infrastructure">Discuss an IT project <span aria-hidden="true">↗</span></a>
-                  <a class="service-room" href="#arrival" data-tour-room="it">Trace the fibre in 3D <span aria-hidden="true">↗</span></a>
+            <article class="world-chapter service-chapter service-it service-study" id="it" data-world-chapter data-world-label="IT infrastructure" data-scene-title="IT infrastructure" aria-labelledby="it-title">
+              <div class="shell service-study__inner">
+                <div class="service-study__copy" data-scroll-reveal="copy">
+                  <p class="eyebrow">IT infrastructure</p>
+                  <h2 id="it-title">From rack <em>to endpoint.</em></h2>
+                  <p class="service-study__lead">Plan how each connection gets from the equipment rack to the people and devices that rely on it.</p>
+                  <dl class="service-study__scope">
+                    <div><dt>Network</dt><dd>Switches and endpoint connections</dd></div>
+                    <div><dt>Cabling</dt><dd>Structured copper and fibre runs</dd></div>
+                    <div><dt>Rack</dt><dd>Patch panels and equipment placement</dd></div>
+                  </dl>
+                  <div class="service-study__actions">
+                    <a class="service-brief" href="#contact" data-brief data-brief-service="IT infrastructure">Discuss an IT project <span aria-hidden="true">↗</span></a>
+                    <a class="service-room" href="#arrival" data-tour-room="it">Trace the fibre in 3D <span aria-hidden="true">↗</span></a>
+                  </div>
                 </div>
+                <figure class="service-study__figure">
+                  <div class="service-study__image" data-scroll-reveal="image"><img src="assets/world-it.jpg" width="1774" height="887" loading="lazy" decoding="async" alt="Network equipment racks with organised green fibre-optic patch cables"></div>
+                  <figcaption>Illustrative scene · Network aisle</figcaption>
+                </figure>
               </div>
-              <figure class="service-study__figure">
-                <div class="service-study__image"><img src="assets/world-it.jpg" width="1774" height="887" loading="lazy" decoding="async" alt="Network equipment racks with organised green fibre-optic patch cables"></div>
-                <figcaption>Illustrative scene · Network aisle</figcaption>
-              </figure>
-            </div>
-          </article>
+            </article>
 
-          <article class="world-chapter service-chapter service-broadcast service-study" id="broadcast" data-world-chapter data-world-label="Broadcast" data-scene-title="Broadcast" aria-labelledby="broadcast-title">
-            <div class="shell service-study__inner">
-              <div class="service-study__copy">
-                <p class="eyebrow">Broadcast</p>
-                <h2 id="broadcast-title">From source <em>to air.</em></h2>
-                <p class="service-study__lead">Crews need to know which source they’re looking at and where it goes next. We integrate equipment around that workflow.</p>
-                <dl class="service-study__scope">
-                  <div><dt>Production</dt><dd>Sources and production equipment</dd></div>
-                  <div><dt>Routing</dt><dd>Signal paths from inputs to outputs</dd></div>
-                  <div><dt>Monitoring</dt><dd>Video feeds and signal status</dd></div>
-                </dl>
-                <div class="service-study__actions">
-                  <a class="service-brief" href="#contact" data-brief data-brief-service="Broadcast">Discuss a broadcast project <span aria-hidden="true">↗</span></a>
-                  <a class="service-room" href="#arrival" data-tour-room="broadcast">Explore the control room in 3D <span aria-hidden="true">↗</span></a>
+            <article class="world-chapter service-chapter service-broadcast service-study" id="broadcast" data-world-chapter data-world-label="Broadcast" data-scene-title="Broadcast" aria-labelledby="broadcast-title">
+              <div class="shell service-study__inner">
+                <div class="service-study__copy" data-scroll-reveal="copy">
+                  <p class="eyebrow">Broadcast</p>
+                  <h2 id="broadcast-title">From source <em>to air.</em></h2>
+                  <p class="service-study__lead">Crews need to know which source they’re looking at and where it goes next. We integrate equipment around that workflow.</p>
+                  <dl class="service-study__scope">
+                    <div><dt>Production</dt><dd>Sources and production equipment</dd></div>
+                    <div><dt>Routing</dt><dd>Signal paths from inputs to outputs</dd></div>
+                    <div><dt>Monitoring</dt><dd>Video feeds and signal status</dd></div>
+                  </dl>
+                  <div class="service-study__actions">
+                    <a class="service-brief" href="#contact" data-brief data-brief-service="Broadcast">Discuss a broadcast project <span aria-hidden="true">↗</span></a>
+                    <a class="service-room" href="#arrival" data-tour-room="broadcast">Explore the control room in 3D <span aria-hidden="true">↗</span></a>
+                  </div>
                 </div>
+                <figure class="service-study__figure">
+                  <div class="service-study__image" data-scroll-reveal="image"><img src="assets/world-broadcast.jpg" width="1672" height="941" loading="lazy" decoding="async" alt="Production desks facing a wall of video and signal monitors"></div>
+                  <figcaption>Illustrative scene · Production control room</figcaption>
+                </figure>
               </div>
-              <figure class="service-study__figure">
-                <div class="service-study__image"><img src="assets/world-broadcast.jpg" width="1672" height="941" loading="lazy" decoding="async" alt="Production desks facing a wall of video and signal monitors"></div>
-                <figcaption>Illustrative scene · Production control room</figcaption>
-              </figure>
-            </div>
-          </article>
+            </article>
 
-          <article class="world-chapter service-chapter service-telecom service-study" id="telecom" data-world-chapter data-world-label="Telecom" data-scene-title="Telecom" aria-labelledby="telecom-title">
-            <div class="shell service-study__inner">
-              <div class="service-study__copy">
-                <p class="eyebrow">Telecom</p>
-                <h2 id="telecom-title">Where networks <em>meet the site.</em></h2>
-                <p class="service-study__lead">Fit communications equipment into a new or existing site. Start with where it needs to go and what it needs to connect to.</p>
-                <dl class="service-study__scope">
-                  <div><dt>Connectivity</dt><dd>Links between site systems</dd></div>
-                  <div><dt>Equipment</dt><dd>Communications and distribution equipment</dd></div>
-                  <div><dt>Interfaces</dt><dd>Connections to existing infrastructure</dd></div>
-                </dl>
-                <div class="service-study__actions">
-                  <a class="service-brief" href="#contact" data-brief data-brief-service="Telecom">Discuss a telecom project <span aria-hidden="true">↗</span></a>
-                  <a class="service-room" href="#arrival" data-tour-room="telecom">Explore the telecom site in 3D <span aria-hidden="true">↗</span></a>
+            <article class="world-chapter service-chapter service-telecom service-study" id="telecom" data-world-chapter data-world-label="Telecom" data-scene-title="Telecom" aria-labelledby="telecom-title">
+              <div class="shell service-study__inner">
+                <div class="service-study__copy" data-scroll-reveal="copy">
+                  <p class="eyebrow">Telecom</p>
+                  <h2 id="telecom-title">Where networks <em>meet the site.</em></h2>
+                  <p class="service-study__lead">Fit communications equipment into a new or existing site. Start with where it needs to go and what it needs to connect to.</p>
+                  <dl class="service-study__scope">
+                    <div><dt>Connectivity</dt><dd>Links between site systems</dd></div>
+                    <div><dt>Equipment</dt><dd>Communications and distribution equipment</dd></div>
+                    <div><dt>Interfaces</dt><dd>Connections to existing infrastructure</dd></div>
+                  </dl>
+                  <div class="service-study__actions">
+                    <a class="service-brief" href="#contact" data-brief data-brief-service="Telecom">Discuss a telecom project <span aria-hidden="true">↗</span></a>
+                    <a class="service-room" href="#arrival" data-tour-room="telecom">Explore the telecom site in 3D <span aria-hidden="true">↗</span></a>
+                  </div>
                 </div>
+                <figure class="service-study__figure">
+                  <div class="service-study__image" data-scroll-reveal="image"><img src="assets/world-telecom.jpg" width="1536" height="1024" loading="lazy" decoding="async" alt="Rooftop antenna equipment overlooking a city at dusk"></div>
+                  <figcaption>Illustrative scene · Communications site</figcaption>
+                </figure>
               </div>
-              <figure class="service-study__figure">
-                <div class="service-study__image"><img src="assets/world-telecom.jpg" width="1536" height="1024" loading="lazy" decoding="async" alt="Rooftop antenna equipment overlooking a city at dusk"></div>
-                <figcaption>Illustrative scene · Communications site</figcaption>
-              </figure>
-            </div>
-          </article>
+            </article>
+          </div>
         </section>
       </div>
 
@@ -280,9 +299,11 @@
     <section class="finale-approach" id="approach" aria-labelledby="approach-title">
       <div class="finale-shell finale-approach__grid">
         <header class="finale-approach__intro">
-          <p class="finale-kicker">Our approach</p>
-          <h2 id="approach-title">From site survey <em>to handover.</em></h2>
-          <p>We agree what each system needs to do, work out how it connects, then test it the way your team will use it.</p>
+          <div class="finale-approach__copy" data-scroll-reveal="copy">
+            <p class="finale-kicker">Our approach</p>
+            <h2 id="approach-title">From site survey <em>to handover.</em></h2>
+            <p>We agree what each system needs to do, work out how it connects, then test it the way your team will use it.</p>
+          </div>
           <figure class="finale-plan" aria-labelledby="approach-milestones">
             <figcaption id="approach-milestones">Project milestones</figcaption>
             <ol class="finale-plan__stops">
@@ -293,7 +314,7 @@
           </figure>
         </header>
         <div class="finale-steps">
-          <details id="step-plan" name="integration-steps" open>
+          <details id="step-plan" name="integration-steps" data-scroll-reveal="copy" open>
             <summary>
               <span class="finale-step-name">Survey the site</span>
               <span class="finale-step-icon" aria-hidden="true"></span>
@@ -303,7 +324,7 @@
               <p class="finale-step-outcome"><strong>Site brief</strong><span>Agreed scope and equipment to retain</span></p>
             </div>
           </details>
-          <details id="step-connect" name="integration-steps">
+          <details id="step-connect" name="integration-steps" data-scroll-reveal="copy">
             <summary>
               <span class="finale-step-name">Map the connections</span>
               <span class="finale-step-icon" aria-hidden="true"></span>
@@ -313,7 +334,7 @@
               <p class="finale-step-outcome"><strong>Signal map</strong><span>Cable routes, equipment interfaces and control points</span></p>
             </div>
           </details>
-          <details id="step-verify" name="integration-steps">
+          <details id="step-verify" name="integration-steps" data-scroll-reveal="copy">
             <summary>
               <span class="finale-step-name">Test and hand over</span>
               <span class="finale-step-icon" aria-hidden="true"></span>
@@ -330,18 +351,20 @@
     <section class="finale-contact" id="contact" aria-labelledby="contact-title">
       <div class="finale-shell">
         <div class="finale-contact__stage">
-          <header class="finale-contact__intro">
+          <header class="finale-contact__intro" data-scroll-reveal="copy">
             <p class="finale-kicker">Contact</p>
             <h2 id="contact-title">What needs <em>to connect?</em></h2>
             <p>Tell us about the site, what’s already in place and what your team needs to change.</p>
             <a class="finale-contact__cta" href="mailto:directorambrosiainfotech@gmail.com" data-brief>Start a project brief <span aria-hidden="true">↗</span></a>
           </header>
           <figure class="finale-contact__image" aria-hidden="true">
-            <img src="assets/fiber-optic.jpg" width="1536" height="1024" alt="" loading="lazy" decoding="async">
+            <div class="finale-contact__photo" data-scroll-reveal="image">
+              <img src="assets/fiber-optic.jpg" width="1536" height="1024" alt="" loading="lazy" decoding="async">
+            </div>
           </figure>
         </div>
         <div class="finale-contact__details">
-          <div class="finale-contact__block">
+          <div class="finale-contact__block" data-scroll-reveal="copy">
             <h3>Project enquiries</h3>
             <div class="finale-contact__person">
               <p class="finale-contact__name">Bhawna Gupta <span>Director</span></p>
@@ -351,7 +374,7 @@
               </div>
             </div>
           </div>
-          <div class="finale-contact__block">
+          <div class="finale-contact__block" data-scroll-reveal="copy">
             <h3>Office</h3>
             <address>DDA Shopping Complex<br>D-1 Block, Janakpuri<br>New Delhi 110046, India</address>
             <a href="https://www.google.com/maps/search/?api=1&amp;query=DDA+Shopping+Complex+D-1+Block+Janakpuri+New+Delhi+110046" target="_blank" rel="noopener noreferrer">Get directions <span aria-hidden="true">↗</span></a>
