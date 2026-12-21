@@ -50,7 +50,6 @@
   const chapters = [...sequence.querySelectorAll(".service-study")];
   const chapterFrames = chapters.map(chapter => chapter.querySelector(".service-study__inner"));
   const readingFrames = [...chapterFrames, approachFrame];
-  const revealed = new Array(chapters.length).fill(null);
   const tour = document.querySelector(".exploration");
   const clamp = (value) => Math.min(1, Math.max(0, value));
   const lastChapter = chapters.length - 1;
@@ -89,12 +88,24 @@
     });
   }
 
-  function revealChapter({ chapter, seated }) {
+  function setProgress(element, property, progress) {
+    const value = progress.toFixed(4);
+    if (element.style.getPropertyValue(property) !== value) element.style.setProperty(property, value);
+  }
+
+  function paintStudies({ chapter, seated }, progress) {
     chapters.forEach((article, index) => {
-      const value = index < chapter ? "1" : index === chapter ? seated.toFixed(4) : "0";
-      if (value === revealed[index]) return;
-      revealed[index] = value;
-      article.style.setProperty("--study-seated", value);
+      const visibility = index < chapter ? 1 : index === chapter ? seated : 0;
+      const leaving = clamp(progress - index);
+      const nextSeated = index + 1 < chapter ? 1 : index + 1 === chapter ? seated : 0;
+      // The photo starts to drift with the parts, then leaves as the next shape locks.
+      const photoExit = index === lastChapter
+        ? ease(leaving, .24, .87)
+        : .44 * ease(leaving, .31, .67) + .56 * ease(nextSeated, .02, .96);
+      setProgress(article, "--study-seated", visibility);
+      setProgress(article, "--study-title-exit", ease(leaving, .13, .57));
+      setProgress(article, "--study-details-exit", ease(leaving, .24, .73));
+      setProgress(article, "--study-photo-exit", photoExit);
     });
   }
 
@@ -135,9 +146,10 @@
   }
 
   function revealFinale(transfer, arrival, approachRect, contactRect) {
-    stageLayer.style.setProperty("--sculpture-opacity", (1 - ease(transfer, .12, .78)).toFixed(4));
-    approach.style.setProperty("--finale-reveal", ease(transfer, .22, .94).toFixed(4));
-    contactStage.style.setProperty("--finale-reveal", ease(arrival, .18, .96).toFixed(4));
+    setProgress(stageLayer, "--sculpture-opacity", 1 - ease(transfer, .12, .78));
+    setProgress(approach, "--finale-reveal", ease(transfer, .22, .94));
+    setProgress(approach, "--finale-exit", ease(arrival, .11, .69));
+    setProgress(contactStage, "--finale-reveal", ease(arrival, .18, .96));
     const traceVisible = Boolean(signal && projection && transfer > 0);
     signalCanvas.toggleAttribute("data-signal-visible", traceVisible);
     if (!traceVisible) return;
@@ -225,11 +237,11 @@
     const sculptureProgress = Math.min(displayedProgress, lastChapter + 1);
     if (sculptureProgress !== renderedAt) {
       const sample = sculpture.render(sculptureProgress);
-      revealChapter(sample);
+      paintStudies(sample, sculptureProgress);
       projection = sample.signal;
       renderedAt = sculptureProgress;
     }
-    stageLayer.style.setProperty("--sculpture-progress", clamp(displayedProgress / lastChapter).toFixed(4));
+    setProgress(stageLayer, "--sculpture-progress", clamp(displayedProgress / lastChapter));
     const closing = displayedProgress - lastChapter;
     revealFinale(clamp(closing), clamp(closing - 1), approachRect, contactRect);
     previousTime = displayedProgress === progress ? 0 : time;
