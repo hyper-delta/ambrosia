@@ -40,6 +40,7 @@
   const stage = stageLayer.querySelector(".service-sequence__sticky");
   const signalCanvas = main.querySelector("[data-finale-signal]");
   const approach = main.querySelector(".finale-approach");
+  const approachFrame = approach.querySelector(".finale-approach__grid");
   const contact = main.querySelector(".finale-contact");
   const contactStage = contact.querySelector("[data-finale-scene]");
   const plan = approach.querySelector(".finale-plan");
@@ -47,6 +48,8 @@
   const steps = approach.querySelector(".finale-steps");
   const photo = contactStage.querySelector(".finale-contact__image");
   const chapters = [...sequence.querySelectorAll(".service-study")];
+  const chapterFrames = chapters.map(chapter => chapter.querySelector(".service-study__inner"));
+  const readingFrames = [...chapterFrames, approachFrame];
   const revealed = new Array(chapters.length).fill(null);
   const tour = document.querySelector(".exploration");
   const clamp = (value) => Math.min(1, Math.max(0, value));
@@ -68,6 +71,23 @@
   let displayedProgress = null;
   let previousTime = 0;
   let chapterLine = 0;
+  let studyHolds = [];
+
+  function measureReadingFrames() {
+    const stageHeight = innerHeight - chapterLine;
+    const heights = readingFrames.map(content => content.offsetHeight);
+    readingFrames.forEach((content, index) => {
+      const style = content.parentElement.style;
+      const height = `${heights[index]}px`;
+      if (height !== style.getPropertyValue("--reading-height")) style.setProperty("--reading-height", height);
+    });
+    // Let tall studies scroll far enough to show their photo before the next shape starts moving.
+    studyHolds = chapterFrames.map((content, index) => {
+      const sectionInset = parseFloat(getComputedStyle(chapters[index]).paddingTop);
+      const settlingDistance = Math.max(0, heights[index] + sectionInset + 14 - stageHeight);
+      return Math.min(stageHeight * .63, settlingDistance + stageHeight * .34);
+    });
+  }
 
   function revealChapter({ chapter, seated }) {
     chapters.forEach((article, index) => {
@@ -89,6 +109,10 @@
     sequence.toggleAttribute("data-sculpture-ready", active);
     stageLayer.toggleAttribute("data-sculpture-stage-active", active);
     main.toggleAttribute("data-finale-motion", active && Boolean(signal));
+    if (active) {
+      chapterLine = parseFloat(getComputedStyle(stage).top) + 1;
+      measureReadingFrames();
+    }
     if (preserveLink) window.scrollBy(0, linkedSection.getBoundingClientRect().top - scrollInset);
     changeSize();
   }
@@ -162,6 +186,7 @@
       sculpture.resize(width, height, Math.min(devicePixelRatio || 1, 1.7));
       signal?.resize(signalCanvas.clientWidth, signalCanvas.clientHeight, Math.min(devicePixelRatio || 1, 1.5));
       chapterLine = parseFloat(getComputedStyle(stage).top) + 1;
+      measureReadingFrames();
       resize = false;
       displayedProgress = null;
       renderedAt = null;
@@ -170,16 +195,21 @@
     const chapterTops = chapters.map(chapter => chapter.getBoundingClientRect().top);
     const span = chapterTops.findLastIndex(top => top <= chapterLine);
     const approachRect = approach.getBoundingClientRect();
+    const stageHeight = innerHeight - chapterLine;
     let progress;
     if (span < 0) {
       progress = -clamp((chapterTops[0] - chapterLine) / (innerHeight - chapterLine));
     } else if (span < lastChapter) {
       const distance = chapterTops[span + 1] - chapterTops[span];
-      progress = span + (distance > 0 ? clamp((chapterLine - chapterTops[span]) / distance) : 0);
+      const hold = Math.min(studyHolds[span], distance * .37);
+      const arrival = distance - stageHeight * .045;
+      progress = span + clamp((chapterLine - chapterTops[span] - hold) / Math.max(1, arrival - hold));
     } else {
-      const entrySpan = (innerHeight - chapterLine) * .87;
-      const entering = (top) => clamp(1 - (top - chapterLine) / entrySpan);
-      progress = lastChapter + entering(approachRect.top) + entering(contactRect.top);
+      const entrySpan = stageHeight * 1.14;
+      const fromDish = approachRect.top - chapterTops[lastChapter] - studyHolds[lastChapter];
+      const fromApproach = contactRect.top - approachRect.top - stageHeight * .20;
+      const entering = (top, distance) => clamp(1 - (top - chapterLine) / Math.max(1, Math.min(entrySpan, distance)));
+      progress = lastChapter + entering(approachRect.top, fromDish) + entering(contactRect.top, fromApproach);
     }
     if (progress === displayedProgress && progress <= lastChapter) {
       previousTime = 0;
@@ -190,7 +220,7 @@
     const distanceToTarget = displayedProgress === null ? 0 : progress - displayedProgress;
     displayedProgress = Math.abs(distanceToTarget) <= .002
       ? progress
-      : displayedProgress + distanceToTarget * (1 - Math.exp(-interval / 57));
+      : displayedProgress + distanceToTarget * (1 - Math.exp(-interval / 96));
 
     const sculptureProgress = Math.min(displayedProgress, lastChapter + 1);
     if (sculptureProgress !== renderedAt) {
@@ -240,6 +270,7 @@
     const observer = new ResizeObserver(changeSize);
     observer.observe(main);
     observer.observe(sequence);
+    readingFrames.forEach(content => observer.observe(content));
   }
   setStage();
 })();

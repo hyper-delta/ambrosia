@@ -97,6 +97,8 @@
   }
 
   .service-sequence[data-sculpture-ready] .service-study {
+    --study-inset: clamp(1.25rem, 3.6svh, 3.35rem);
+    --study-runway: clamp(20rem, 66svh, 40rem);
     --study-ink: #f0f0e6;
     --study-muted: #c1cec0;
     --study-edge: #aac6ad44;
@@ -105,16 +107,19 @@
     --study-details-travel: clamp(0, calc(1.13 - var(--study-visibility) * 1.4), 1);
     --study-photo-travel: clamp(0, calc((1 - var(--study-visibility)) * 1.32), 1);
     position: relative;
-    display: grid;
-    align-items: center;
-    min-height: calc(100svh - var(--header-height));
-    padding-block: clamp(2.75rem, 7svh, 5.5rem);
+    min-height: max(
+      calc(100svh - var(--header-height) + var(--study-runway)),
+      calc(var(--reading-height, 0px) + 2 * var(--study-inset) + var(--study-runway))
+    );
+    padding-block: var(--study-inset);
     background: transparent;
     border-color: #8db09330;
   }
 
   .service-sequence[data-sculpture-ready] .service-it { --study-accent: #cee3a7; }
   .service-sequence[data-sculpture-ready] .service-study__inner {
+    position: sticky;
+    top: min(calc(var(--header-height) + var(--study-inset)), calc(100svh - var(--reading-height, 0px) - 14px));
     grid-template-columns: minmax(0, .47fr) minmax(0, .53fr);
     align-items: end;
     gap: 1.85rem clamp(1rem, 7.5vw, 7rem);
@@ -153,6 +158,18 @@
     transform-origin: 86% center;
   }
 
+  @media (max-height: 790px) {
+    .service-sequence[data-sculpture-ready] .service-study__inner { row-gap: 1.35rem; }
+    .service-sequence[data-sculpture-ready] .service-study h2 {
+      margin-top: .66rem;
+      font-size: clamp(2.9rem, 4.65vw, 5.85rem);
+    }
+    .service-sequence[data-sculpture-ready] .service-study__lead { margin-block: 1rem 1.25rem; }
+    .service-sequence[data-sculpture-ready] .service-study__scope > div { padding-block: .42rem .44rem; }
+    .service-sequence[data-sculpture-ready] .service-study__actions { margin-top: .95rem; }
+    .service-sequence[data-sculpture-ready] .service-study__image { aspect-ratio: 3.2; }
+  }
+
   [data-finale-motion] .finale-signal {
     position: fixed;
     z-index: 3;
@@ -169,6 +186,19 @@
   [data-finale-motion] :is(.finale-approach, .finale-contact) {
     position: relative;
     z-index: 2;
+  }
+
+  [data-finale-motion] .finale-approach {
+    min-height: max(
+      calc(100svh - var(--header-height) + clamp(9rem, 30svh, 17rem)),
+      calc(var(--reading-height, 0px) + clamp(6rem, 22svh, 13rem))
+    );
+  }
+
+  [data-finale-motion] .finale-approach__grid {
+    position: sticky;
+    top: min(var(--header-height), calc(100svh - var(--reading-height, 0px)));
+    padding-block: clamp(3.5rem, 11svh, 7rem);
   }
 
   [data-finale-motion] [data-finale-scene] {
