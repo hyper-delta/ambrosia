@@ -37,6 +37,7 @@
   const canvas = sequence.querySelector("[data-scroll-sculpture]");
   const stage = sequence.querySelector(".service-sequence__sticky");
   const chapters = [...sequence.querySelectorAll(".service-study")];
+  const revealed = new Array(chapters.length).fill(null);
   const tour = document.querySelector(".exploration");
   const clamp = (value) => Math.min(1, Math.max(0, value));
   let sculpture;
@@ -48,6 +49,16 @@
   let frame = 0;
   let displayedProgress = null;
   let previousTime = 0;
+  let chapterLine = 0;
+
+  function revealChapter({ chapter, seated }) {
+    chapters.forEach((article, index) => {
+      const value = index < chapter ? "1" : index === chapter ? seated.toFixed(4) : "0";
+      if (value === revealed[index]) return;
+      revealed[index] = value;
+      article.style.setProperty("--study-seated", value);
+    });
+  }
 
   function showStage() {
     sequence.toggleAttribute("data-sculpture-ready", enabled && Boolean(sculpture) && !contextLost);
@@ -92,15 +103,20 @@
       const height = canvas.clientHeight;
       if (!width || !height) return;
       sculpture.resize(width, height, Math.min(devicePixelRatio || 1, 1.7));
+      chapterLine = parseFloat(getComputedStyle(stage).top) + 1;
       resize = false;
       displayedProgress = null;
     }
 
-    const viewpoint = stage.getBoundingClientRect().top + 1;
     const chapterTops = chapters.map(chapter => chapter.getBoundingClientRect().top);
-    const span = Math.max(0, chapterTops.findLastIndex(top => top <= viewpoint));
-    const distance = chapterTops[span + 1] - chapterTops[span];
-    const progress = span + (distance > 0 ? clamp((viewpoint - chapterTops[span]) / distance) : 0);
+    const span = chapterTops.findLastIndex(top => top <= chapterLine);
+    let progress;
+    if (span < 0) {
+      progress = -clamp((chapterTops[0] - chapterLine) / (innerHeight - chapterLine));
+    } else {
+      const distance = chapterTops[span + 1] - chapterTops[span];
+      progress = span + (distance > 0 ? clamp((chapterLine - chapterTops[span]) / distance) : 0);
+    }
     if (progress === displayedProgress) {
       previousTime = 0;
       return;
@@ -112,8 +128,8 @@
       ? progress
       : displayedProgress + distanceToTarget * (1 - Math.exp(-interval / 57));
 
-    sculpture.render(displayedProgress);
-    sequence.style.setProperty("--sculpture-progress", (displayedProgress / (chapters.length - 1)).toFixed(4));
+    revealChapter(sculpture.render(displayedProgress));
+    sequence.style.setProperty("--sculpture-progress", clamp(displayedProgress / (chapters.length - 1)).toFixed(4));
     previousTime = displayedProgress === progress ? 0 : time;
     if (previousTime) requestDraw();
   }

@@ -117,19 +117,22 @@
     const shot = { yaw: 0, pitch: 0, roll: 0, framing: 1, tint: [0, 0, 0] };
 
     function render(progress) {
+      const opening = progress < 0;
       const current = Math.min(3, Math.max(0, progress));
       const chapter = Math.min(2, Math.floor(current));
-      const next = chapter + 1;
-      const time = current - chapter;
-      const blend = ease(time, .06, .94);
-      const spread = ease(time, .04, .39) * (1 - ease(time, .70, .99));
+      const next = opening ? 0 : chapter + 1;
+      const time = opening ? clamp(1 + progress) : current - chapter;
+      const blend = opening ? 0 : ease(time, .06, .94);
+      const spread = 1 - ease(time, .70, .99);
+      const cameraSpread = opening ? spread : ease(time, .04, .39) * spread;
       const direction = chapter === 1 ? -1 : 1;
       const from = shots[chapter];
       const to = shots[next];
+      let seatedTotal = 0;
 
-      shot.yaw = mix(from.yaw, to.yaw, blend) + .26 * spread * direction;
-      shot.pitch = mix(from.pitch, to.pitch, blend) + .085 * spread;
-      shot.roll = mix(from.roll, to.roll, blend) - .085 * spread * direction;
+      shot.yaw = mix(from.yaw, to.yaw, blend) + .26 * cameraSpread * direction;
+      shot.pitch = mix(from.pitch, to.pitch, blend) + .085 * cameraSpread;
+      shot.roll = mix(from.roll, to.roll, blend) - .085 * cameraSpread * direction;
       shot.framing = mix(from.framing, to.framing, blend);
       for (let channel = 0; channel < 3; channel++) {
         shot.tint[channel] = mix(from.tint[channel], to.tint[channel], blend);
@@ -142,9 +145,11 @@
         const pair = index % 2 === 0 ? 1 : -1;
         const offset = ((index * 7 + chapter * 3) % partCount) / (partCount - 1);
         const endOffset = ((index * 5 + 4 - chapter) % partCount) / (partCount - 1);
-        const release = ease(time, .035 + offset * .11, .36 + offset * .08);
-        const seat = ease(time, .62 + endOffset * .105, .855 + endOffset * .14);
-        const transit = ease(time, .19 + offset * .09, .76 + endOffset * .10);
+        const release = opening ? 1 : ease(time, .035 + offset * .11, .36 + offset * .08);
+        const seatStart = opening ? .40 : .62;
+        const seat = ease(time, seatStart + endOffset * .105, .855 + endOffset * .14);
+        const transit = opening ? 0 : ease(time, .19 + offset * .09, .76 + endOffset * .10);
+        seatedTotal += seat;
         const air = release * (1 - seat);
         const angle = index * partAngle + direction * mix(-.24, .29, transit);
         const radius = 2.12 + .14 * pair;
@@ -157,14 +162,14 @@
       }
 
       collar.position.copy(collarPositions[chapter]).lerp(collarPositions[next], blend);
-      collar.position.z -= spread * .84;
+      collar.position.z -= cameraSpread * .84;
       collar.scale.setScalar(mix(collarScales[chapter], collarScales[next], blend));
       const supportAngle = mix(supportAngles[chapter], supportAngles[next], blend);
-      collar.rotation.y = supportAngle + spread * .48 * direction;
+      collar.rotation.y = supportAngle + cameraSpread * .48 * direction;
 
-      hoop.position.z = mix(hoopDepths[chapter], hoopDepths[next], blend) - spread * .76;
+      hoop.position.z = mix(hoopDepths[chapter], hoopDepths[next], blend) - cameraSpread * .76;
       hoop.scale.setScalar(mix(hoopSizes[chapter], hoopSizes[next], blend));
-      hoop.rotation.y = supportAngle + spread * .64 * direction;
+      hoop.rotation.y = supportAngle + cameraSpread * .64 * direction;
 
       const routing = ease(current, 1.92, 1.995) * (1 - ease(current, 2, 2.10));
       routes.forEach((route, index) => {
@@ -181,8 +186,9 @@
       tint.setRGB(...shot.tint.map(channel => channel / 255), THREE.SRGBColorSpace);
       kit.accent.color.copy(tint);
       kit.accent.emissive.copy(tint);
-      aim(shot, spread);
+      aim(shot, cameraSpread);
       renderer.render(scene, camera);
+      return { chapter: next, seated: seatedTotal / partCount };
     }
 
     function resize(width, height, ratio) {
