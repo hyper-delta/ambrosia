@@ -27,6 +27,7 @@
   <script src="scroll-sculpture-module.js" defer></script>
   <script src="scroll-sculpture-stage.js" defer></script>
   <script src="scroll-sculpture.js" defer></script>
+  <script src="finale-signal.js" defer></script>
   <script src="scroll-scenes.js" defer></script>
   <script type="application/ld+json">
     {
@@ -73,6 +74,15 @@
   </header>
 
   <main id="main" tabindex="-1">
+    <div class="service-sequence__background" data-sculpture-stage aria-hidden="true">
+      <div class="service-sequence__sticky">
+        <div class="service-sequence__object">
+          <canvas data-scroll-sculpture></canvas>
+        </div>
+        <div class="service-sequence__progress"></div>
+      </div>
+    </div>
+    <canvas class="finale-signal" data-finale-signal aria-hidden="true"></canvas>
     <div class="journey">
       <div class="world-sequence">
         <section class="world-chapter world-intro exploration" id="arrival" data-world-chapter data-world-label="Introduction" aria-labelledby="hero-title">
@@ -193,14 +203,6 @@
           </div>
 
           <div class="service-sequence" data-service-sequence>
-            <div class="service-sequence__background" aria-hidden="true">
-              <div class="service-sequence__sticky">
-                <div class="service-sequence__object">
-                  <canvas data-scroll-sculpture></canvas>
-                </div>
-                <div class="service-sequence__progress"></div>
-              </div>
-            </div>
             <article class="world-chapter service-chapter service-av service-study" id="av" data-world-chapter data-world-label="Audio-visual" data-scene-title="Audio-visual" aria-labelledby="av-title">
               <div class="shell service-study__inner">
                 <div class="service-study__copy" data-scroll-reveal="copy">
@@ -298,7 +300,7 @@
 
     </div>
 
-    <section class="finale-approach" id="approach" aria-labelledby="approach-title">
+    <section class="finale-approach" id="approach" data-finale-scene aria-labelledby="approach-title">
       <div class="finale-shell finale-approach__grid">
         <header class="finale-approach__intro">
           <div class="finale-approach__copy" data-scroll-reveal="copy">
@@ -352,7 +354,7 @@
 
     <section class="finale-contact" id="contact" aria-labelledby="contact-title">
       <div class="finale-shell">
-        <div class="finale-contact__stage">
+        <div class="finale-contact__stage" data-finale-scene>
           <header class="finale-contact__intro" data-scroll-reveal="copy">
             <p class="finale-kicker">Contact</p>
             <h2 id="contact-title">What needs <em>to connect?</em></h2>

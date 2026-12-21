@@ -25,9 +25,11 @@
 
     const renderer = new THREE.WebGLRenderer({ canvas, context, ...settings });
     const { scene, camera, aim } = window.createAmbrosiaSculptureStage(THREE, renderer);
+    const rig = new THREE.Group();
+    scene.add(rig);
     const kit = window.createAmbrosiaSculptureModuleKit(THREE);
     const parts = Array.from({ length: partCount }, (_, index) => kit.makePart(index));
-    scene.add(...parts);
+    rig.add(...parts);
 
     function pose(x, y, z, pitch = 0, yaw = 0, roll = 0) {
       return {
@@ -55,6 +57,11 @@
         return pose(1.21 * Math.cos(angle), 1.21 * Math.sin(angle), -.09, 0, -.66, angle);
       }),
     ];
+    const transmitter = parts.map((_, index) => {
+      const column = Math.floor(index / 3) % 2;
+      const layer = Math.floor(index / 6);
+      return pose((column - .5) * 1.36, (index % 3 - 1) * .35, (layer - .5) * .50, Math.PI / 2);
+    });
 
     const collar = new THREE.Group();
     const brushed = new THREE.MeshStandardMaterial({ color: 0x938875, metalness: .84, roughness: .28 });
@@ -62,7 +69,7 @@
     const collarLip = new THREE.Mesh(new THREE.TorusGeometry(.492, .014, 8, 64), brushed);
     collarLip.position.z = .05;
     collar.add(collarBody, collarLip);
-    scene.add(collar);
+    rig.add(collar);
 
     const collarPositions = [
       new THREE.Vector3(0, 0, -.055),
@@ -79,7 +86,7 @@
     const hoopEdge = new THREE.Mesh(new THREE.TorusGeometry(1.957, .012, 7, 96), brushed);
     hoopEdge.position.z = .045;
     hoop.add(hoopBody, hoopEdge);
-    scene.add(hoop);
+    rig.add(hoop);
     const hoopDepths = [-.20, -.82, -.79, .22];
     const hoopSizes = [1, .60, .62, .91];
 
@@ -96,7 +103,7 @@
       const curve = new THREE.CubicBezierCurve3(start, leave, enter, finish);
       return new THREE.Mesh(new THREE.TubeGeometry(curve, routeSteps, .014, routeSides, false), routeMaterial);
     });
-    scene.add(...routes);
+    rig.add(...routes);
 
     const feed = new THREE.Group();
     const mast = new THREE.Mesh(new THREE.CylinderGeometry(.023, .047, 1.02, 12), brushed);
@@ -108,16 +115,18 @@
     const indicator = new THREE.Mesh(new THREE.TorusGeometry(.118, .012, 7, 36), kit.accent);
     indicator.position.z = .657;
     feed.add(mast, sensor, indicator);
-    scene.add(feed);
+    rig.add(feed);
 
     const twist = new THREE.Quaternion();
     const euler = new THREE.Euler();
     const drift = new THREE.Vector3();
+    const signalPoint = new THREE.Vector3();
     const tint = new THREE.Color();
     const shot = { yaw: 0, pitch: 0, roll: 0, framing: 1, tint: [0, 0, 0] };
 
     function render(progress) {
       const opening = progress < 0;
+      const handoff = ease(progress, 3.015, 3.72);
       const current = Math.min(3, Math.max(0, progress));
       const chapter = Math.min(2, Math.floor(current));
       const next = opening ? 0 : chapter + 1;
@@ -130,13 +139,15 @@
       const to = shots[next];
       let seatedTotal = 0;
 
-      shot.yaw = mix(from.yaw, to.yaw, blend) + .26 * cameraSpread * direction;
+      shot.yaw = mix(from.yaw, to.yaw, blend) + .26 * cameraSpread * direction - .13 * handoff;
       shot.pitch = mix(from.pitch, to.pitch, blend) + .085 * cameraSpread;
       shot.roll = mix(from.roll, to.roll, blend) - .085 * cameraSpread * direction;
-      shot.framing = mix(from.framing, to.framing, blend);
+      shot.framing = mix(from.framing, to.framing, blend) + .20 * handoff;
       for (let channel = 0; channel < 3; channel++) {
         shot.tint[channel] = mix(from.tint[channel], to.tint[channel], blend);
       }
+      rig.position.set(.67 * handoff, .81 * handoff, -1.06 * handoff);
+      rig.rotation.set(-.15 * handoff, .78 * handoff, .15 * handoff);
 
       for (let index = 0; index < partCount; index++) {
         const part = parts[index];
@@ -159,17 +170,22 @@
         part.quaternion.copy(origin.rotation).slerp(target.rotation, transit);
         euler.set((.45 + offset * .68) * air * pair, .91 * air * direction, .47 * air * pair);
         part.quaternion.multiply(twist.setFromEuler(euler));
+        if (handoff > 0) {
+          const fold = ease(handoff, offset * .17, .82 + offset * .18);
+          part.position.lerp(transmitter[index].position, fold);
+          part.quaternion.slerp(transmitter[index].rotation, fold);
+        }
       }
 
       collar.position.copy(collarPositions[chapter]).lerp(collarPositions[next], blend);
       collar.position.z -= cameraSpread * .84;
-      collar.scale.setScalar(mix(collarScales[chapter], collarScales[next], blend));
+      collar.scale.setScalar(mix(collarScales[chapter], collarScales[next], blend) * (1 - .52 * handoff));
       const supportAngle = mix(supportAngles[chapter], supportAngles[next], blend);
       collar.rotation.y = supportAngle + cameraSpread * .48 * direction;
 
       hoop.position.z = mix(hoopDepths[chapter], hoopDepths[next], blend) - cameraSpread * .76;
-      hoop.scale.setScalar(mix(hoopSizes[chapter], hoopSizes[next], blend));
-      hoop.rotation.y = supportAngle + cameraSpread * .64 * direction;
+      hoop.scale.setScalar(mix(hoopSizes[chapter], hoopSizes[next], blend) * (1 - .63 * handoff));
+      hoop.rotation.y = supportAngle + cameraSpread * .64 * direction + .61 * handoff;
 
       const routing = ease(current, 1.92, 1.995) * (1 - ease(current, 2, 2.10));
       routes.forEach((route, index) => {
@@ -188,7 +204,12 @@
       kit.accent.emissive.copy(tint);
       aim(shot, cameraSpread);
       renderer.render(scene, camera);
-      return { chapter: next, seated: seatedTotal / partCount };
+      feed.localToWorld(signalPoint.set(0, 0, .657)).project(camera);
+      return {
+        chapter: next,
+        seated: seatedTotal / partCount,
+        signal: { x: (1 + signalPoint.x) / 2, y: (1 - signalPoint.y) / 2 },
+      };
     }
 
     function resize(width, height, ratio) {
