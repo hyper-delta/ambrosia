@@ -20,6 +20,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
+iframe[title="Powered by Netlify"] { display: none !important; }
 html { scroll-padding-top: var(--header-height); }
 body { margin: 0; }
 body:has(dialog[open]) { overflow: hidden; }
