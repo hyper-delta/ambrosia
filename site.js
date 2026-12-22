@@ -74,38 +74,94 @@ if (typeof brief?.showModal === "function") {
   const fallback = form.querySelector(".copy-fallback");
   const fallbackText = fallback.querySelector("textarea");
   const recipient = document.querySelector("[data-contact-email]").href;
+  const endpoint = form.getAttribute("action");
+  const submitLabel = form.querySelector("[data-brief-submit-label]");
+  const copyButton = form.querySelector("[data-copy]");
+  const sendControls = [...form.elements].filter(field =>
+    !field.hidden && !field.readOnly && field !== copyButton);
   const service = form.elements.service;
   let opener;
   let revision = 0;
+  let sending = false;
+
+  if (endpoint) {
+    brief.querySelector("#brief-description").textContent = "Tell us what you’re planning. We’ll reply to the email address you provide.";
+    submitLabel.textContent = "Send project brief";
+    copyButton.hidden = true;
+  }
 
   function resetFeedback() {
     revision++;
-    status.textContent = "";
+    if (!sending) status.textContent = "";
     fallback.hidden = true;
   }
 
-  function prepareDraft() {
+  function getBriefDetails() {
     for (const field of [form.elements.name, form.elements.description]) {
       field.setCustomValidity(field.value.trim() ? "" : "Please fill in this field.");
     }
     if (!form.reportValidity()) return null;
     const details = new FormData(form);
-    const organisation = details.get("organisation").trim();
+    for (const field of ["name", "email", "organisation", "description"]) {
+      details.set(field, details.get(field).trim());
+    }
+    return details;
+  }
+
+  function briefSubject(details) {
+    return service.selectedIndex > 0
+      ? details.get("service") + " project enquiry"
+      : "Systems integration project enquiry";
+  }
+
+  function draftMessage(details) {
+    const organisation = details.get("organisation");
     const area = details.get("service");
-    const subject = service.selectedIndex > 0 ? area + " project enquiry" : "Systems integration project enquiry";
-    const message = [
+    return [
       "Hello Ambrosia Infotech,",
       "",
       "I'd like to discuss a systems integration project.",
       "",
-      "Name: " + details.get("name").trim(),
-      "Email: " + details.get("email").trim(),
+      "Name: " + details.get("name"),
+      "Email: " + details.get("email"),
       ...(organisation ? ["Organisation: " + organisation] : []),
       "Area of interest: " + area,
       "",
-      details.get("description").trim(),
+      details.get("description"),
     ].join("\r\n");
-    return { subject, message };
+  }
+
+  async function sendBrief(details) {
+    const failure = "We couldn’t confirm that your brief was sent. Your details are still here. Try again or email us directly.";
+    details.set("subject", briefSubject(details));
+    sending = true;
+    for (const field of sendControls) field.disabled = true;
+    submitLabel.textContent = "Sending…";
+    status.textContent = "Sending your project brief.";
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body: details,
+        credentials: "omit",
+        redirect: "error",
+        signal: AbortSignal.timeout(15000),
+      });
+      const result = response.ok ? await response.json() : null;
+      const accepted = result?.ok === true || result?.success === true || typeof result?.next === "string";
+      if (response.ok && accepted && !result.error && !result.errors?.length) {
+        form.reset();
+        status.textContent = "Project brief submitted. Thank you.";
+      } else {
+        status.textContent = response.status === 429 ? "Please wait a moment and try again, or email us directly." : failure;
+      }
+    } catch {
+      status.textContent = failure;
+    } finally {
+      sending = false;
+      for (const field of sendControls) field.disabled = false;
+      submitLabel.textContent = "Send project brief";
+    }
   }
 
   document.addEventListener("click", (event) => {
@@ -114,7 +170,7 @@ if (typeof brief?.showModal === "function") {
     event.preventDefault();
     opener = link;
     const requested = link.dataset.briefService;
-    if (requested && Array.from(service.options).some((option) => option.value === requested)) service.value = requested;
+    if (!sending && requested && Array.from(service.options).some((option) => option.value === requested)) service.value = requested;
     resetFeedback();
     brief.showModal();
     title.focus({ preventScroll: true });
@@ -134,29 +190,35 @@ if (typeof brief?.showModal === "function") {
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const draft = prepareDraft();
-    if (!draft) return;
+    if (sending) return;
+    const details = getBriefDetails();
+    if (!details) return;
     resetFeedback();
-    const subject = encodeURIComponent(draft.subject);
-    const message = encodeURIComponent(draft.message);
+    if (endpoint) {
+      sendBrief(details);
+      return;
+    }
+    const subject = encodeURIComponent(briefSubject(details));
+    const message = encodeURIComponent(draftMessage(details));
     status.textContent = "Review and send the draft from your email app. You can also copy the brief into webmail.";
     window.location.href = recipient + "?subject=" + subject + "&body=" + message;
   });
 
-  form.querySelector("[data-copy]").addEventListener("click", async () => {
-    const draft = prepareDraft();
-    if (!draft) return;
+  copyButton.addEventListener("click", async () => {
+    const details = getBriefDetails();
+    if (!details) return;
+    const message = draftMessage(details);
     resetFeedback();
     const copyRevision = revision;
 
     try {
-      await navigator.clipboard.writeText(draft.message);
+      await navigator.clipboard.writeText(message);
       if (!brief.open || copyRevision !== revision) return;
       status.textContent = "Brief copied. Paste it into an email to Ambrosia Infotech.";
     } catch {
       if (!brief.open || copyRevision !== revision) return;
       fallback.hidden = false;
-      fallbackText.value = draft.message;
+      fallbackText.value = message;
       fallbackText.focus();
       fallbackText.select();
       status.textContent = "The brief is selected below. Use your device’s copy command.";

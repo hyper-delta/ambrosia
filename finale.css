@@ -560,6 +560,7 @@
 .brief-form textarea { padding-block: .7rem; resize: vertical; }
 .brief-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: .12rem; }
 .brief-actions > button { min-height: 2.9rem; border-radius: 0; }
+.brief-actions > button:disabled { cursor: wait; opacity: .68; }
 .form-status { color: var(--lime); font-size: .88rem; }
 .form-status:empty { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
 .brief-form .copy-fallback textarea { background: #1b2c1d; }
